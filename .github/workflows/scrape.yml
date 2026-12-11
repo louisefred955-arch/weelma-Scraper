@@ -29,7 +29,7 @@ jobs:
           npx puppeteer browsers install chrome
       - name: Run Catch-Up
         if: github.event.inputs.start_id != ''
-        run: node outreach/scraper.js ${{ github.event.inputs.start_id }} ${{ github.event.inputs.end_id }}
+        run: node catch-up.js ${{ github.event.inputs.start_id }} ${{ github.event.inputs.end_id }}
         env:
           WEELMA_URL: ${{ secrets.WEELMA_URL }}
           INGEST_SECRET: ${{ secrets.INGEST_SECRET }}
