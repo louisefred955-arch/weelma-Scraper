@@ -7,6 +7,15 @@ const INGEST_SECRET = 'weelma_cron_9x7k2m4n6p7q8r3s5t1u';
 
 const randomDelay = (min, max) => new Promise(r => setTimeout(r, Math.floor(Math.random() * (max - min + 1) + min) * 1000));
 
+// THE FRANCHISE BLOCKLIST
+const FRANCHISE_KEYWORDS = [
+  "planet fitness", "equinox", "crunch", "anytime fitness", "la fitness", 
+  "24 hour fitness", "gold's gym", "ymca", "new york sports club", "boston sports club",
+  "mcdonald's", "starbucks", "subway", "burger king", "wendy's", "dunkin", 
+  "domino's", "pizza hut", "kfc", "taco bell", "walmart", "target", "costco", 
+  "marriott", "hilton", "holiday inn", "best western", "shell", "chevron", "7-eleven"
+];
+
 (async () => {
   let inputKeyword = process.argv[2];
   let targetsForToday = [];
@@ -49,7 +58,6 @@ const randomDelay = (min, max) => new Promise(r => setTimeout(r, Math.floor(Math
 
   console.log(`🤖 Today's targets: ${targetsForToday.join(' | ')}`);
   
-  // THE FIX: Use Termux path on phone, use GitHub's path on the cloud
   const browser = await puppeteer.launch({ 
     headless: 'new', 
     executablePath: process.env.GITHUB_ACTIONS ? undefined : '/data/data/com.termux/files/usr/bin/chromium-browser',
@@ -84,8 +92,15 @@ const randomDelay = (min, max) => new Promise(r => setTimeout(r, Math.floor(Math
 
     for (const biz of basicResults.slice(0, 200)) {
       try {
+        // CHECK IF IT'S A FRANCHISE BEFORE SCRAPING
+        const isFranchise = FRANCHISE_KEYWORDS.some(kw => biz.name.toLowerCase().includes(kw));
+        if (isFranchise) {
+          console.log(`   ⏭️ Skipped Franchise: ${biz.name}`);
+          continue;
+        }
+
         await page.goto(biz.link, { waitUntil: 'networkidle2', timeout: 15000 });
-        await randomDelay(3, 7);
+        await randomDelay(1, 3); // reduced delay to save time
 
         const details = await page.evaluate(() => {
           const ratingEl = document.querySelector('div.F7nice span[aria-hidden="true"]');
@@ -113,7 +128,7 @@ const randomDelay = (min, max) => new Promise(r => setTimeout(r, Math.floor(Math
           console.log(`   🎯 Added: ${biz.name} (${details.rating}⭐)`);
         }
       } catch (err) {
-        console.log(`   ⚠️ Skipped: ${biz.name}`);
+        // skip errors
       }
     }
     await page.close();
